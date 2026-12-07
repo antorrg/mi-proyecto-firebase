@@ -1,22 +1,43 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import type { Item as IItem } from '@mi-app/types'
-import { getItemById } from '../../api/item.api'
+import { getItemByProductAndId } from '../../api/item.api'
 
 const Item = () => {
-  const { id } = useParams<{ id: string }>()
+  const { productId, itemId } = useParams<{ productId: string; itemId: string }>()
   const [variant, setVariant] = useState<IItem | null>(null)
+  const [loading, setLoading] = useState(Boolean(productId && itemId))
 
   useEffect(() => {
-    if (id) {
-      getItemById(id).then((data) => setVariant(data))
+    if (!productId || !itemId) return
+    let active = true
+    getItemByProductAndId(productId, itemId)
+      .then((data) => {
+        if (active) setVariant(data)
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => {
+      active = false
     }
-  }, [id])
+  }, [productId, itemId])
+
+  if (loading) {
+    return (
+      <main className="py-5 container text-center">
+        <p className="lead">Cargando detalle...</p>
+      </main>
+    )
+  }
 
   if (!variant) {
     return (
       <main className="py-5 container text-center">
-        <p className="lead">Cargando detalle...</p>
+        <p className="lead">Detalle no encontrado.</p>
+        <Link className="btn btn-outline-secondary rounded-pill" to={productId ? `/detalles/${productId}` : '/detalles'}>
+          Volver
+        </Link>
       </main>
     )
   }
@@ -30,7 +51,7 @@ const Item = () => {
               <div style={{ alignItems: 'start', textAlign: 'start' }}>
                 <Link
                   className="btn btn-md btn-outline-secondary rounded-pill ms-2 mt-3 mx-auto w-15"
-                  to={`/detalles/${variant.productId}`}
+                  to={`/detalles/${variant.productId || productId || ''}`}
                 >
                   <i className="bi-svg bi-arrow-left fs-4 me-3"></i>Volver
                 </Link>
@@ -41,7 +62,10 @@ const Item = () => {
                   src={variant.picture}
                   alt="image not found"
                 />
-                <div className="text-muted">{variant.text}</div>
+                <div
+                  className="text-muted rich-text-content"
+                  dangerouslySetInnerHTML={{ __html: variant.text }}
+                />
               </div>
             </div>
           </div>

@@ -19,7 +19,12 @@ export default function Footer(){
             </a>
           </li>
           <li className="ms-3">
-            <a className="text-primary" href="https://www.linkedin.com/in/antonio-ricardo-rodriguez-gramajo-9b4342277/" target="blank">
+            <a
+              className="text-primary"
+              href="https://www.linkedin.com/in/antonio-ricardo-rodriguez-gramajo-9b4342277/"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
               <i className="bi-svg bi-linkedin me-1"></i> Linkedin
             </a>
           </li>

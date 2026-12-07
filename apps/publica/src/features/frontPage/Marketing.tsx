@@ -22,7 +22,7 @@ const Marketing = ({ products }: MarketingProps) => {
                 height="70"
                 alt={inf.title}
               />
-              <h4 className="h4 fw-normal">{inf.title}</h4>
+              <h3 className="h4 fw-normal">{inf.title}</h3>
               <p className="fw-normal">{inf.shortDescription}</p>
               <p>
                 <Link className="btn btn-sm btn-outline-primary" to={`/detalles/${inf.id}`}>

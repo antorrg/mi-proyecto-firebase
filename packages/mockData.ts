@@ -1,4 +1,14 @@
-import type { IFrontPage, IProduct, Item, ProductVideo, IAbout } from '@mi-app/types';
+import type {
+  IFrontPage,
+  IProduct,
+  Item,
+  ProductVideo,
+  IAbout,
+  IUserProfile,
+  IStoredImage,
+  ISystemLog,
+  IContactMessageRecord,
+} from '@mi-app/types';
 
 export const frontPage: IFrontPage[] = [
   {
@@ -354,7 +364,197 @@ export const aboutData: IAbout[] = [
     id: 'about-main',
     title: 'Acerca de mí',
     text: '<p>Soy desarrollador web full-stack especializado en Node.js, React y TypeScript. Creo soluciones modernas, rápidas y escalables adaptadas a cada negocio.</p>',
+    picture:
+      'https://firebasestorage.googleapis.com/v0/b/misitioweb-d59d3.appspot.com/o/imagesApi%2FimagenBack.webp?alt=media&token=db21120f-9e90-4fbd-8a8f-84bef65225c9',
+    imgShow: false,
     enabled: true,
   },
 ];
+
+export const mockUsers: IUserProfile[] = [
+  {
+    id: 'usr-owner-001',
+    email: 'admin@antorrg.com',
+    role: 'OWNER',
+    name: 'Antonio Rodriguez',
+    nickname: 'antorrg',
+    picture: '/favicon.png',
+    enabled: true,
+    createdAt: '2026-01-10T12:00:00.000Z',
+  },
+  {
+    id: 'usr-admin-002',
+    email: 'editor@antorrg.com',
+    role: 'ADMIN',
+    name: 'Editor Demo',
+    nickname: 'editor',
+    picture: '',
+    enabled: true,
+    createdAt: '2026-03-15T15:30:00.000Z',
+  },
+  {
+    id: 'usr-user-003',
+    email: 'invitado@antorrg.com',
+    role: 'USER',
+    name: 'Usuario Invitado',
+    nickname: 'invitado',
+    picture: '',
+    enabled: false,
+    createdAt: '2026-05-20T09:15:00.000Z',
+  },
+];
+
+export const mockImages: IStoredImage[] = [
+  {
+    id: 'img-01',
+    imageUrl:
+      'https://firebasestorage.googleapis.com/v0/b/misitioweb-d59d3.appspot.com/o/imagesApi%2FimagenBack.webp?alt=media&token=db21120f-9e90-4fbd-8a8f-84bef65225c9',
+    createdAt: '2026-02-01T10:00:00.000Z',
+  },
+  {
+    id: 'img-02',
+    imageUrl:
+      'https://firebasestorage.googleapis.com/v0/b/misitioweb-d59d3.appspot.com/o/imagesApi%2Fproyecto%20carrusel1.webp?alt=media&token=dad374be-c8d0-4f8b-acc9-ec134c968827',
+    createdAt: '2026-02-02T10:00:00.000Z',
+  },
+  {
+    id: 'img-03',
+    imageUrl:
+      'https://firebasestorage.googleapis.com/v0/b/misitioweb-d59d3.appspot.com/o/imagesApi%2Flogo.webp?alt=media&token=d45971ee-9f60-4ab3-b6f8-857b3187efc1',
+    createdAt: '2026-02-03T10:00:00.000Z',
+  },
+  {
+    id: 'img-04',
+    imageUrl:
+      'https://firebasestorage.googleapis.com/v0/b/misitioweb-d59d3.appspot.com/o/imagesApi%2Fproyecto%20carrusel2.webp?alt=media&token=8419025c-ac22-4e89-8f06-9836878e2d4b',
+    createdAt: '2026-02-04T10:00:00.000Z',
+  },
+  {
+    id: 'img-05',
+    imageUrl:
+      'https://firebasestorage.googleapis.com/v0/b/misitioweb-d59d3.appspot.com/o/imagesApi%2Fgamelogo.webp?alt=media&token=719748b4-608f-498c-b21f-558ed769e410',
+    createdAt: '2026-02-05T10:00:00.000Z',
+  },
+  {
+    id: 'img-06',
+    imageUrl:
+      'https://firebasestorage.googleapis.com/v0/b/misitioweb-d59d3.appspot.com/o/imagesApi%2Fproyecto%20carrusel3.webp?alt=media&token=1fbc3ca3-0097-410d-8159-abcfeb25ba7c',
+    createdAt: '2026-02-06T10:00:00.000Z',
+  },
+  {
+    id: 'img-07',
+    imageUrl:
+      'https://firebasestorage.googleapis.com/v0/b/misitioweb-d59d3.appspot.com/o/imagesApi%2FlogoBoscarol.webp?alt=media&token=72678db6-fde6-46ad-876a-c8a953c59146',
+    createdAt: '2026-02-07T10:00:00.000Z',
+  },
+  {
+    id: 'img-08',
+    imageUrl:
+      'https://firebasestorage.googleapis.com/v0/b/misitioweb-d59d3.appspot.com/o/imagesApi%2Fbosca1.webp?alt=media&token=f187de64-c28e-4832-9475-b7523ae090ce',
+    createdAt: '2026-02-08T10:00:00.000Z',
+  },
+];
+
+export const mockLogs: ISystemLog[] = [
+  {
+    id: 'log-101',
+    levelName: 'INFO',
+    levelCode: 30,
+    message: 'Inicio de sesión exitoso del propietario admin@antorrg.com',
+    type: 'AUTH_LOGIN',
+    status: 200,
+    stack: null,
+    contexts: ['auth', 'admin-panel'],
+    pid: 1024,
+    time: Date.now() - 1000 * 60 * 15,
+    hostname: 'firebase-functions-us-central1',
+    keep: true,
+    createdAt: new Date(Date.now() - 1000 * 60 * 15).toISOString(),
+  },
+  {
+    id: 'log-102',
+    levelName: 'INFO',
+    levelCode: 30,
+    message: 'Sincronización atómica de productsPreview en frontPage completada',
+    type: 'FIRESTORE_SYNC',
+    status: 200,
+    stack: null,
+    contexts: ['firestore', 'products', 'frontPage'],
+    pid: 1024,
+    time: Date.now() - 1000 * 60 * 45,
+    hostname: 'firebase-functions-us-central1',
+    keep: false,
+    createdAt: new Date(Date.now() - 1000 * 60 * 45).toISOString(),
+  },
+  {
+    id: 'log-103',
+    levelName: 'WARN',
+    levelCode: 40,
+    message: 'Intento de envío de formulario bloqueado por honeypot anti-spam',
+    type: 'CONTACT_SPAM',
+    status: 400,
+    stack: null,
+    contexts: ['contact', 'security'],
+    pid: 1024,
+    time: Date.now() - 1000 * 60 * 120,
+    hostname: 'firebase-functions-us-central1',
+    keep: false,
+    createdAt: new Date(Date.now() - 1000 * 60 * 120).toISOString(),
+  },
+  {
+    id: 'log-104',
+    levelName: 'ERROR',
+    levelCode: 50,
+    message: 'Fallo temporal al procesar miniatura en Firebase Storage',
+    type: 'STORAGE_ERROR',
+    status: 500,
+    stack: 'Error: Storage bucket timeout\n    at uploadImage (images.ts:42:11)\n    at async handler (index.ts:18:5)',
+    contexts: ['storage', 'images'],
+    pid: 1024,
+    time: Date.now() - 1000 * 60 * 300,
+    hostname: 'firebase-functions-us-central1',
+    keep: true,
+    createdAt: new Date(Date.now() - 1000 * 60 * 300).toISOString(),
+  },
+];
+
+export const mockContactMessages: IContactMessageRecord[] = [
+  {
+    id: 'msg-001',
+    email: 'cliente.nuevo@empresa.com',
+    issue: 'Consulta por desarrollo web a medida',
+    message:
+      'Hola Antonio, vimos tu portfolio y nos gustaría cotizar una plataforma web con panel de administración en React y Firebase para nuestro catálogo.',
+    read: false,
+    emailStatus: 'sent',
+    emailError: null,
+    createdAt: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString(),
+    sentAt: new Date(Date.now() - 1000 * 60 * 60 * 2 + 3000).toISOString(),
+  },
+  {
+    id: 'msg-002',
+    email: 'maria.gomez@estudio.com',
+    issue: 'Presupuesto para landing page corporativa',
+    message:
+      'Buenas tardes, necesitamos renovar la landing page de nuestro estudio contable con formulario de contacto y carga rápida en móviles. ¿Podríamos coordinar una reunión?',
+    read: false,
+    emailStatus: 'failed',
+    emailError: 'SMTP timeout temporal',
+    createdAt: new Date(Date.now() - 1000 * 60 * 60 * 18).toISOString(),
+    sentAt: null,
+  },
+  {
+    id: 'msg-003',
+    email: 'juan.perez@taller.com',
+    issue: 'Mantenimiento de sistema existente',
+    message:
+      'Hola, quería consultar por disponibilidad para agregar nuevas funciones y reportes al panel de gestión actual.',
+    read: true,
+    emailStatus: 'sent',
+    emailError: null,
+    createdAt: new Date(Date.now() - 1000 * 60 * 60 * 48).toISOString(),
+    sentAt: new Date(Date.now() - 1000 * 60 * 60 * 48 + 2000).toISOString(),
+  },
+];
+
 

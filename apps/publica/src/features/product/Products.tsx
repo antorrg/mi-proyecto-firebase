@@ -2,17 +2,23 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import type { IProduct } from '@mi-app/types'
 import { getProducts } from '../../api/product.api'
+import { usePageMeta } from '../../shared/usePageMeta'
 import Product from './Product'
 
 const Products = () => {
   const [products, setProducts] = useState<IProduct[]>([])
+
+  usePageMeta(
+    'Productos y Proyectos | Antorrg',
+    'Explora el catálogo de proyectos y desarrollos web realizados por Antorrg en Node.js, React y TypeScript.'
+  )
 
   useEffect(() => {
     getProducts().then((data) => setProducts(data))
   }, [])
 
   return (
-    <>
+    <main>
       <section>
         <div className="container">
           <div className="text-center py-5">
@@ -40,7 +46,7 @@ const Products = () => {
           </div>
         </div>
       </div>
-    </>
+    </main>
   )
 }
 

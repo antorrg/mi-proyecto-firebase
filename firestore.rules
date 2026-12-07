@@ -1,11 +1,365 @@
 rules_version = '2';
 
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: frontPage
+// Document ID: 'main' (singleton)
+// Fields:
+//   - title: string (required, 1..200)
+//   - metaDescription: string (required, 1..400)
+//   - description: string (required, 1..3000)
+//   - picture: string (required, URL/path, 1..1000)
+//   - enabled: bool (required)
+//   - productsPreview: list (required, max 50 items)
+//   - createdAt: timestamp (optional, immutable if set)
+//   - updatedAt: timestamp (optional)
+//
+// Collection: about
+// Document ID: 'main' (singleton)
+// Fields:
+//   - title: string (required, 1..200)
+//   - text: string (required, HTML rich text, 1..20000)
+//   - picture: string (optional, 0..1000)
+//   - imgShow: bool (required)
+//   - enabled: bool (required)
+//   - createdAt: timestamp (optional, immutable if set)
+//   - updatedAt: timestamp (optional)
+//
+// Collection: products
+// Document ID: auto-generated productId
+// Fields:
+//   - title: string (required, 1..200)
+//   - picture: string (required, 1..1000)
+//   - logo: string (required, 1..1000)
+//   - metaDescription: string (required, 1..400)
+//   - shortDescription: string (required, 1..400)
+//   - description: string (optional, 0..10000)
+//   - isActive: bool (required)
+//   - url: string (optional, 0..500)
+//   - enabled: bool (required)
+//   - items: list (required, max 40 items)
+//   - createdAt: timestamp (optional, immutable if set)
+//   - updatedAt: timestamp (optional)
+//
+// Collection: videos
+// Document ID: productId (1 group per product)
+// Fields:
+//   - productId: string (required, matches doc ID, 1..100)
+//   - productTitle: string (required, 1..200)
+//   - title: string (required, 1..200)
+//   - description: string (required, 1..2000)
+//   - enabled: bool (required)
+//   - videos: list (required, max 30 videos)
+//   - createdAt: timestamp (optional, immutable if set)
+//   - updatedAt: timestamp (optional)
+//
+// Collection: images
+// Document ID: auto-generated imageId
+// Fields:
+//   - imageUrl: string (required, 1..1000)
+//   - storagePath: string (required, scoped to images/, 1..500)
+//   - createdAt: timestamp (required)
+//
+// Collection: users
+// Document ID: Firebase Auth UID
+// Fields:
+//   - email: string (required, valid email, 5..120)
+//   - name: string (required, 0..120)
+//   - nickname: string (required, 0..80)
+//   - picture: string (required, 0..1000)
+//   - role: string (required, 'OWNER' | 'ADMIN' | 'USER', immutable from client)
+//   - enabled: bool (required, immutable from client)
+//   - createdAt: timestamp (optional, immutable)
+//   - updatedAt: timestamp (optional)
+//
+// Collection: messages
+// Document ID: auto-generated messageId
+// Fields:
+//   - email: string (required, valid email, 5..120, immutable)
+//   - issue: string (required, 4..150, immutable)
+//   - message: string (required, 20..1000, immutable)
+//   - read: bool (required, must be false on create)
+//   - emailStatus: string (required, 'pending' | 'sent' | 'failed', must be 'pending' on create)
+//   - emailError: string | null (optional, must be null on create)
+//   - createdAt: timestamp (required, must equal request.time on create, immutable)
+//   - sentAt: timestamp | null (optional, must be null on create)
+//
+// Collection: systemLogs
+// Document ID: auto-generated logId
+// Fields:
+//   - Written exclusively by Cloud Functions (Admin SDK).
+//   - Admin can read, toggle `keep`, or delete.
+//
+// ===============================================================
+
 service cloud.firestore {
   match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && (
+        request.auth.token.role in ['ADMIN', 'OWNER'] ||
+        (
+          exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.enabled == true &&
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['ADMIN', 'OWNER']
+        )
+      );
+    }
+
+    function isOwnerRole() {
+      return isAuthenticated() && (
+        request.auth.token.role == 'OWNER' ||
+        (
+          exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.enabled == true &&
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'OWNER'
+        )
+      );
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function validString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidEmail(email) {
+      return email is string &&
+        email.size() >= 5 &&
+        email.size() <= 120 &&
+        email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidList(listVal, maxSize) {
+      return listVal is list && listVal.size() <= maxSize;
+    }
+
+    // ===============================================================
+    // Domain Validators (Used in BOTH create and update)
+    // ===============================================================
+
+    function isValidFrontPage(data) {
+      return hasOnlyAllowedFields([
+        'title', 'metaDescription', 'description', 'picture',
+        'enabled', 'productsPreview', 'createdAt', 'updatedAt'
+      ]) &&
+      hasRequiredFields([
+        'title', 'metaDescription', 'description', 'picture', 'enabled', 'productsPreview'
+      ]) &&
+      validString(data.title, 1, 200) &&
+      validString(data.metaDescription, 1, 400) &&
+      validString(data.description, 1, 3000) &&
+      validString(data.picture, 1, 1000) &&
+      data.enabled is bool &&
+      isValidList(data.productsPreview, 50);
+    }
+
+    function isValidAbout(data) {
+      return hasOnlyAllowedFields([
+        'title', 'text', 'picture', 'imgShow', 'enabled', 'createdAt', 'updatedAt'
+      ]) &&
+      hasRequiredFields(['title', 'text', 'imgShow', 'enabled']) &&
+      validString(data.title, 1, 200) &&
+      validString(data.text, 1, 20000) &&
+      (!('picture' in data) || validString(data.picture, 0, 1000)) &&
+      data.imgShow is bool &&
+      data.enabled is bool;
+    }
+
+    function isValidProduct(data) {
+      return hasOnlyAllowedFields([
+        'title', 'picture', 'logo', 'metaDescription', 'shortDescription',
+        'description', 'isActive', 'url', 'enabled', 'items', 'createdAt', 'updatedAt'
+      ]) &&
+      hasRequiredFields([
+        'title', 'picture', 'logo', 'metaDescription', 'shortDescription',
+        'isActive', 'enabled', 'items'
+      ]) &&
+      validString(data.title, 1, 200) &&
+      validString(data.picture, 1, 1000) &&
+      validString(data.logo, 1, 1000) &&
+      validString(data.metaDescription, 1, 400) &&
+      validString(data.shortDescription, 1, 400) &&
+      (!('description' in data) || validString(data.description, 0, 10000)) &&
+      data.isActive is bool &&
+      (!('url' in data) || validString(data.url, 0, 500)) &&
+      data.enabled is bool &&
+      isValidList(data.items, 40);
+    }
+
+    function isValidVideoGroup(videoGroupId, data) {
+      return hasOnlyAllowedFields([
+        'productId', 'productTitle', 'title', 'description',
+        'enabled', 'videos', 'createdAt', 'updatedAt'
+      ]) &&
+      hasRequiredFields([
+        'productId', 'productTitle', 'title', 'description', 'enabled', 'videos'
+      ]) &&
+      validString(data.productId, 1, 100) &&
+      data.productId == videoGroupId &&
+      validString(data.productTitle, 1, 200) &&
+      validString(data.title, 1, 200) &&
+      validString(data.description, 1, 2000) &&
+      data.enabled is bool &&
+      isValidList(data.videos, 30);
+    }
+
+    function isValidImage(data) {
+      return hasOnlyAllowedFields(['imageUrl', 'storagePath', 'createdAt']) &&
+      hasRequiredFields(['imageUrl', 'storagePath', 'createdAt']) &&
+      validString(data.imageUrl, 1, 1000) &&
+      validString(data.storagePath, 1, 500) &&
+      data.storagePath.matches("^images/.*") &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidSelfProfileUpdate(data) {
+      return hasOnlyAllowedFields([
+        'email', 'name', 'nickname', 'picture', 'role', 'enabled', 'createdAt', 'updatedAt'
+      ]) &&
+      hasRequiredFields(['email', 'name', 'nickname', 'picture', 'role', 'enabled']) &&
+      isValidEmail(data.email) &&
+      validString(data.name, 0, 120) &&
+      validString(data.nickname, 0, 80) &&
+      validString(data.picture, 0, 1000) &&
+      data.role in ['OWNER', 'ADMIN', 'USER'] &&
+      data.enabled is bool;
+    }
+
+    function isValidNewContactMessage(data) {
+      return hasOnlyAllowedFields([
+        'email', 'issue', 'message', 'read', 'emailStatus', 'emailError', 'createdAt', 'sentAt'
+      ]) &&
+      hasRequiredFields(['email', 'issue', 'message', 'read', 'emailStatus', 'createdAt']) &&
+      isValidEmail(data.email) &&
+      validString(data.issue, 4, 150) &&
+      validString(data.message, 20, 1000) &&
+      !data.message.matches(".*<script.*") &&
+      data.read == false &&
+      data.emailStatus == 'pending' &&
+      (!('emailError' in data) || data.emailError == null) &&
+      (!('sentAt' in data) || data.sentAt == null) &&
+      data.createdAt == request.time;
+    }
+
+    function isValidMessageAdminUpdate(data) {
+      return hasOnlyAllowedFields([
+        'email', 'issue', 'message', 'read', 'emailStatus', 'emailError', 'createdAt', 'sentAt'
+      ]) &&
+      hasRequiredFields(['email', 'issue', 'message', 'read', 'emailStatus', 'createdAt']) &&
+      data.read is bool &&
+      data.emailStatus in ['pending', 'sent', 'failed'];
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // 1. Portada (Pública: solo lectura si enabled == true; Admin: lectura y escritura)
+    match /frontPage/{docId} {
+      allow read: if resource.data.enabled == true || isAdmin();
+      allow create: if isAdmin() && isValidFrontPage(request.resource.data);
+      allow update: if isAdmin() &&
+        isValidFrontPage(request.resource.data) &&
+        areImmutableFieldsUnchanged(['createdAt']);
+      allow delete: if isOwnerRole();
+    }
+
+    // 2. Acerca de (Pública: solo lectura si enabled == true; Admin: lectura y escritura)
+    match /about/{docId} {
+      allow read: if resource.data.enabled == true || isAdmin();
+      allow create: if isAdmin() && isValidAbout(request.resource.data);
+      allow update: if isAdmin() &&
+        isValidAbout(request.resource.data) &&
+        areImmutableFieldsUnchanged(['createdAt']);
+      allow delete: if isOwnerRole();
+    }
+
+    // 3. Productos e Items embebidos (Pública: solo lectura si enabled == true; Admin: CRUD)
+    match /products/{productId} {
+      allow read: if resource.data.enabled == true || isAdmin();
+      allow create: if isAdmin() && isValidProduct(request.resource.data);
+      allow update: if isAdmin() &&
+        isValidProduct(request.resource.data) &&
+        areImmutableFieldsUnchanged(['createdAt']);
+      allow delete: if isAdmin();
+    }
+
+    // 4. Videos (1 grupo por producto con ID == productId)
+    match /videos/{videoGroupId} {
+      allow read: if resource.data.enabled == true || isAdmin();
+      allow create: if isAdmin() && isValidVideoGroup(videoGroupId, request.resource.data);
+      allow update: if isAdmin() &&
+        isValidVideoGroup(videoGroupId, request.resource.data) &&
+        areImmutableFieldsUnchanged(['productId', 'createdAt']);
+      allow delete: if isAdmin();
+    }
+
+    // 5. Galería de Imágenes (solo Admin)
+    match /images/{imageId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin() && isValidImage(request.resource.data);
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
+    // 6. Usuarios (sin acceso público; sin auto-escalado de roles; alta/roles/baja vía Cloud Functions)
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if false;
+      allow update: if isOwner(userId) &&
+        isValidSelfProfileUpdate(request.resource.data) &&
+        areImmutableFieldsUnchanged(['role', 'enabled', 'createdAt']);
+      allow delete: if false;
+    }
+
+    // 7. Mensajes de Contacto (Pública: solo create estrictamente validado; Admin: leer/marcar leído/borrar)
+    match /messages/{messageId} {
+      allow create: if isValidNewContactMessage(request.resource.data);
+      allow read: if isAdmin();
+      allow update: if isAdmin() &&
+        isValidMessageAdminUpdate(request.resource.data) &&
+        areImmutableFieldsUnchanged(['email', 'issue', 'message', 'createdAt']);
+      allow delete: if isAdmin();
+    }
+
+    // 8. System Logs (creados por Cloud Functions; Admin lee, protege keep y elimina)
+    match /systemLogs/{logId} {
+      allow read: if isAdmin();
+      allow create: if false;
+      allow update: if isAdmin() &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['keep', 'updatedAt']) &&
+        request.resource.data.keep is bool;
+      allow delete: if isAdmin();
+    }
+
+    // Default deny para cualquier otra ruta
     match /{document=**} {
-      // Allow read, write, and delete access for the current user (you)
-       allow read: if true;
-      allow write, delete: if request.auth.uid == resource.data.createdBy;
+      allow read, write: if false;
     }
   }
 }

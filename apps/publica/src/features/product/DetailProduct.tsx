@@ -2,10 +2,16 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import type { IProduct } from '@mi-app/types'
 import { getProductById } from '../../api/product.api'
+import { usePageMeta } from '../../shared/usePageMeta'
 
 const DetailProduct = () => {
   const { id } = useParams<{ id: string }>()
   const [info, setInfo] = useState<IProduct | null>(null)
+
+  usePageMeta(
+    info ? `${info.title} | Antorrg` : undefined,
+    info?.metaDescription || info?.shortDescription
+  )
 
   useEffect(() => {
     if (id) {
@@ -71,7 +77,7 @@ const DetailProduct = () => {
                     <img
                       className="card-img-top"
                       src={item.picture}
-                      alt="Card image"
+                      alt={`Vista de ${info.title}`}
                       style={{
                         maxWidth: '25rem',
                         height: '15rem',
@@ -85,7 +91,7 @@ const DetailProduct = () => {
                         <div className="btn-group">
                           <Link
                             className="btn btn-sm btn-outline-secondary"
-                            to={`/detalles/item/${item.id}`}
+                            to={`/detalles/${info.id}/item/${item.id}`}
                           >
                             Ver más
                           </Link>

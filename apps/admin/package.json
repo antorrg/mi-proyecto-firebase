@@ -12,10 +12,15 @@
     "test:watch": "vitest"
   },
   "dependencies": {
+    "@mi-app/components": "*",
+    "@mi-app/firebase": "*",
     "@mi-app/shared-styles": "*",
     "@mi-app/types": "*",
+    "firebase": "^13.4.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-bootstrap": "^2.10.10",
+    "react-dom": "^19.3.1",
+    "zustand": "^5.1.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

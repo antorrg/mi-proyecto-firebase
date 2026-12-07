@@ -1,0 +1,14 @@
+{
+  "name": "@mi-app/firebase",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "index.ts",
+  "exports": {
+    ".": "./index.ts",
+    "./app": "./app.ts",
+    "./firestore": "./firestore.ts",
+    "./auth": "./auth.ts",
+    "./storage": "./storage.ts",
+    "./functions": "./functions.ts"
+  }
+}

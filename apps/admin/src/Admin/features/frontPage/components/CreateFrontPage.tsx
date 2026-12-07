@@ -1,0 +1,198 @@
+import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router';
+import { Form } from 'react-bootstrap';
+import { ConfirmModal, Loader } from '@mi-app/components';
+import { useFrontPageStore, isFrontPagePersisted } from '../frontPageStore';
+import SelectImages from '../../images/SelectImages/SelectImages';
+import DoubleButton from '../../../Utils/DoubleButton';
+import type { CreateFrontPageDTO } from '../frontPageTypes';
+
+const CreateFrontPage: React.FC = () => {
+  const navigate = useNavigate();
+  const { frontPage, isLoading, fetchFrontPage, createFrontPage } = useFrontPageStore();
+
+  const [title, setTitle] = useState('');
+  const [metaDescription, setMetaDescription] = useState('');
+  const [picture, setPicture] = useState<string | null>(null);
+  const [description, setDescription] = useState('');
+
+  const [confirmModalOpen, setConfirmModalOpen] = useState(false);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    fetchFrontPage();
+  }, [fetchFrontPage]);
+
+  useEffect(() => {
+    if (isFrontPagePersisted(frontPage)) {
+      navigate('/admin?tab=portada', { replace: true });
+    }
+  }, [frontPage, navigate]);
+
+  const handleGoBack = () => {
+    navigate('/admin?tab=portada');
+  };
+
+  const validateForm = (): boolean => {
+    const newErrors: Record<string, string> = {};
+
+    if (!title.trim()) {
+      newErrors.title = 'El título de la portada es obligatorio.';
+    }
+    if (!metaDescription.trim()) {
+      newErrors.metaDescription = 'La meta descripción (SEO) es obligatoria.';
+    }
+    if (!picture) {
+      newErrors.picture = 'Debes seleccionar o subir una imagen para la portada.';
+    }
+    if (!description.trim()) {
+      newErrors.description = 'La descripción de la portada es obligatoria.';
+    }
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (validateForm()) {
+      setConfirmModalOpen(true);
+    }
+  };
+
+  const handleConfirmSubmit = async () => {
+    setConfirmModalOpen(false);
+
+    const payload: CreateFrontPageDTO = {
+      title: title.trim(),
+      metaDescription: metaDescription.trim(),
+      picture: picture || '',
+      description: description.trim(),
+    };
+
+    const success = await createFrontPage(payload);
+    if (success) {
+      navigate('/admin?tab=portada');
+    }
+  };
+
+  return (
+    <div className="container-fluid py-4 mb-5">
+      <ConfirmModal
+        isOpen={confirmModalOpen}
+        title="Crear portada"
+        message="¿Estás seguro de que deseas guardar la portada principal del sitio?"
+        confirmText="Sí, guardar portada"
+        cancelText="Cancelar"
+        confirmVariant="btn-primary"
+        onConfirm={handleConfirmSubmit}
+        onCancel={() => setConfirmModalOpen(false)}
+      />
+
+      <div className="d-flex justify-content-between align-items-center mb-4">
+        <button
+          type="button"
+          onClick={handleGoBack}
+          className="btn btn-outline-secondary rounded-pill px-3 py-1 btn-sm d-flex align-items-center gap-1"
+        >
+          <span>← Volver a Portada</span>
+        </button>
+      </div>
+
+      <div
+        className="card shadow-sm border border-secondary-subtle bg-body p-4 p-md-5"
+        style={{ borderRadius: '16px' }}
+      >
+        <div className="border-bottom border-secondary-subtle pb-3 mb-4">
+          <h2 className="h4 fw-bold text-body-emphasis mb-1">Crear Portada Principal</h2>
+          <p className="text-body-secondary small mb-0">
+            Define la imagen, título y presentación principal de la aplicación. Recuerda que solo
+            existe una portada.
+          </p>
+        </div>
+
+        <Form onSubmit={handleSubmit}>
+          <div className="mb-4">
+            <label htmlFor="frontpage-title" className="form-label fw-semibold text-body">
+              Título de la Portada <span className="text-danger">*</span>
+            </label>
+            <input
+              id="frontpage-title"
+              type="text"
+              className={`form-control ${errors.title ? 'is-invalid' : ''}`}
+              placeholder="Ej: Antorrg | Desarrollo web moderno"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              disabled={isLoading}
+            />
+            {errors.title && <div className="invalid-feedback">{errors.title}</div>}
+          </div>
+
+          <div className="mb-4">
+            <label htmlFor="frontpage-meta-description" className="form-label fw-semibold text-body">
+              Meta Descripción (SEO) <span className="text-danger">*</span>
+            </label>
+            <input
+              id="frontpage-meta-description"
+              type="text"
+              className={`form-control ${errors.metaDescription ? 'is-invalid' : ''}`}
+              placeholder="Ej: Servicios web rápidos, seguros y escalables..."
+              value={metaDescription}
+              onChange={(e) => setMetaDescription(e.target.value)}
+              disabled={isLoading}
+            />
+            {errors.metaDescription && (
+              <div className="invalid-feedback">{errors.metaDescription}</div>
+            )}
+          </div>
+
+          <div className="mb-4">
+            <label className="form-label fw-semibold text-body d-block">
+              Imagen de Portada <span className="text-danger">*</span>
+            </label>
+            <SelectImages
+              id="frontpage-create-image"
+              titleField="Imagen de Portada:"
+              value={picture}
+              onChange={(newPic) => setPicture(newPic)}
+            />
+            {errors.picture && <div className="text-danger small mt-1">{errors.picture}</div>}
+          </div>
+
+          <div className="mb-4">
+            <label htmlFor="frontpage-description" className="form-label fw-semibold text-body">
+              Descripción General <span className="text-danger">*</span>
+            </label>
+            <Form.Control
+              as="textarea"
+              id="frontpage-description"
+              rows={5}
+              className={`form-control ${errors.description ? 'is-invalid' : ''}`}
+              placeholder="Escribe la descripción o bienvenida que se mostrará en la portada..."
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              disabled={isLoading}
+            />
+            {errors.description && <div className="invalid-feedback">{errors.description}</div>}
+          </div>
+
+          <DoubleButton
+            onClickLeft={handleGoBack}
+            textLeft="Cancelar"
+            onClickRight={() => {
+              if (validateForm()) {
+                setConfirmModalOpen(true);
+              }
+            }}
+            textRight={
+              isLoading ? <Loader fullScreen={false} scale={0.4} text="" /> : 'Guardar Portada'
+            }
+            disabledRight={isLoading}
+          />
+        </Form>
+      </div>
+    </div>
+  );
+};
+
+export default CreateFrontPage;

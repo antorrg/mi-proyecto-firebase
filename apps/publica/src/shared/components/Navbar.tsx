@@ -39,10 +39,13 @@ export default function Navbar({ theme, toggleTheme }:NavbarProps){
           </ul>
           <div style={{ alignItems: 'center' }}>
             <button
+              type="button"
               onClick={toggleTheme}
+              aria-label={theme === 'light' ? 'Cambiar a modo oscuro' : 'Cambiar a modo claro'}
+              title={theme === 'light' ? 'Cambiar a modo oscuro' : 'Cambiar a modo claro'}
               className="btn btn-sm btn-outline-secondary me-3"
             >
-              {theme === 'light' ? '🌙 ' : '☀️'}
+              {theme === 'light' ? '🌙' : '☀️'}
             </button>
           </div>
         </div>
