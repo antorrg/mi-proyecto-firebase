@@ -3,7 +3,6 @@ import Layout from './shared/components/Layout'
 import Home from './views/Home'
 import Products from './features/product/Products'
 import DetailProduct from './features/product/DetailProduct'
-import Item from './features/product/Item'
 import Videos from './features/videos/Videos'
 import About from './features/about/About'
 import Contact from './features/contact/Contact'
@@ -26,10 +25,6 @@ export const router = createBrowserRouter([
       {
         path: 'detalles/:id',
         element: <DetailProduct />
-      },
-      {
-        path: 'detalles/:productId/item/:itemId',
-        element: <Item />
       },
       {
         path: 'videos/:id',

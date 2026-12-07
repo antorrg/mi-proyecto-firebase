@@ -67,8 +67,8 @@ description: Arquitectura, decisiones técnicas, reglas y guía de contexto perm
 2. **`about/main`** *(singleton)*
    - Campos: `title`, `text` (HTML enriquecido), `picture`, `imgShow`, `enabled`, `createdAt`, `updatedAt`.
 3. **`products/{productId}`**
-   - Embebe el array `items: Item[]` (variantes/capturas) en el mismo documento.
-   - Ruta pública de variante: `/detalles/:productId/item/:itemId` (1 sola lectura `getDoc`).
+   - Embebe el array `items: Item[]` (variantes/capturas) en el mismo documento (1 sola lectura `getDoc`).
+   - En `apps/publica`, los items se muestran directamente dentro de `DetailProduct` con overlay modal (`ItemTextView`) y zoom lightbox para imágenes (sin ruta separada de item en `publica`; en `apps/admin` se mantiene la vista de variante para edición).
 4. **`videos/{productId}`**
    - **1 grupo de videos por producto**, usando `productId` como ID del documento (`docId == data.productId`, validado en `firestore.rules`). Embebe `videos: IVideoItem[]`.
 5. **`images/{imageId}`**
